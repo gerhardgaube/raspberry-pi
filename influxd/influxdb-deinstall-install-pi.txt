@@ -1,0 +1,41 @@
+1. Alte Schlüssel und Repo-Einträge finden
+
+
+# Schlüsseldateien suchen
+ls -l /etc/apt/trusted.gpg.d/ /etc/apt/keyrings/ /usr/share/keyrings/ 2>/dev/null | grep -i influx
+
+# Repo-Einträge mit InfluxData suchen
+grep -ri influx /etc/apt/sources.list /etc/apt/sources.list.d/
+
+# Schlüssel im alten apt-key-Schlüsselbund (falls früher "apt-key add" benutzt wurde)
+sudo gpg --no-default-keyring --keyring /etc/apt/trusted.gpg --list-keys 2>/dev/null | grep -i -B1 Influx
+
+
+
+2. Alte Einträge entfernen
+
+# alte Schlüsseldateien (was nicht vorhanden ist, wird ignoriert)
+sudo rm -f /etc/apt/trusted.gpg.d/influxdb.gpg \
+           /etc/apt/trusted.gpg.d/influxdb2.gpg \
+           /etc/apt/trusted.gpg.d/influxdata-archive_compat.gpg \
+           /usr/share/keyrings/influxdb-keyring.gpg \
+           /usr/share/keyrings/influxdb-archive-keyring.gpg
+
+# alte Repo-Listen
+sudo rm -f /etc/apt/sources.list.d/influxdb.list \
+           /etc/apt/sources.list.d/influxdata.list
+
+3. OPTIONAL
+
+Wenn in /etc/apt/sources.list selbst eine Zeile mit repos.influxdata.com steht, kommentiere sie aus:
+
+sudo sed -i '/repos\.influxdata\.com/s/^/# /' /etc/apt/sources.list
+
+
+Hat Schritt 1 einen Schlüssel im alten Schlüsselbund /etc/apt/trusted.gpg gezeigt, löschst du ihn so (die letzten 8 Zeichen der Key-ID genügen):
+
+sudo apt-key list 2>/dev/null | grep -i -B2 influx     # ID ablesen
+sudo apt-key del <LETZTE-8-ZEICHEN-DER-ID>
+
+4. Neuen Schlüssel einrichten
+siehe Setup Anleitung

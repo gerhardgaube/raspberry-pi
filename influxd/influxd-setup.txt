@@ -1,0 +1,47 @@
+0. Voraussetzung: 64-Bit-OS prüfen
+
+InfluxDB 2.x gibt es nur für 64-Bit-ARM. Ein 32-Bit-Raspberry-Pi-OS reicht dafür nicht.
+
+uname -m              # muss "aarch64" ausgeben
+dpkg --print-architecture   # muss "arm64" ausgeben
+sudo apt update && sudo apt full-upgrade -y
+sudo apt install -y curl gnupg
+
+
+1. Repository und Signaturschlüssel einrichten
+
+Nimm für aktuelle Systeme den neuen Schlüssel. Für Ubuntu 20.04 und neuer sowie Debian Buster und neuer ist influxdata-archive.key vorgesehen, mit dem Primärschlüssel-Fingerprint 24C975CBA61A024EE1B631787C3D57159FC2F927. Raspberry Pi OS (Bookworm/Trixie) gehört dazu. Viele ältere Anleitungen nutzen noch influxdb.key oder influxdb2.key. Diese beiden Schlüssel sind inzwischen veraltet.
+
+cd /tmp
+curl --silent --location -O https://repos.influxdata.com/influxdata-archive.key
+
+# Fingerprint prüfen – nur bei Erfolg weitermachen
+gpg --show-keys --with-fingerprint --with-colons ./influxdata-archive.key 2>&1 \
+  | grep -q '^fpr:\+24C975CBA61A024EE1B631787C3D57159FC2F927:$' \
+  && echo "Fingerprint OK" || echo "FINGERPRINT FALSCH – abbrechen!"
+
+sudo mkdir -p /etc/apt/keyrings
+cat influxdata-archive.key | gpg --dearmor | sudo tee /etc/apt/keyrings/influxdata-archive.gpg > /dev/null
+echo 'deb [signed-by=/etc/apt/keyrings/influxdata-archive.gpg] https://repos.influxdata.com/debian stable main' \
+  | sudo tee /etc/apt/sources.list.d/influxdata.list
+rm influxdata-archive.key
+
+2. Installieren
+
+sudo apt update
+sudo apt install -y influxdb2 influxdb2-cli
+influxd version
+influx Version
+
+
+3. Dienst starten und aktivieren
+
+sudo systemctl enable --now influxdb
+sudo systemctl status influxdb --no-pager
+
+4. Funktionsprüfung
+
+systemctl is-active influxdb          # → active
+systemctl is-enabled influxdb         # → enabled
+
+sudo ss -tlnp | grep 8086  	# -> Port checken
